@@ -1,74 +1,77 @@
 package be.rubikub.expenseline.intake.internal;
 
+import ai.docling.serve.api.DoclingServeApi;
 import ai.docling.serve.api.convert.request.ConvertDocumentRequest;
-import ai.docling.serve.api.convert.request.options.*;
+import ai.docling.serve.api.convert.request.options.ConvertDocumentOptions;
+import ai.docling.serve.api.convert.request.options.OutputFormat;
+import ai.docling.serve.api.convert.request.options.TableFormerMode;
+import ai.docling.serve.api.convert.request.options.VlmModelType;
 import ai.docling.serve.api.convert.request.source.FileSource;
 import ai.docling.serve.api.convert.response.InBodyConvertDocumentResponse;
 import ai.docling.serve.client.DoclingServeClientBuilderFactory;
 import be.rubikub.expenseline.costumEvents.TextIntakeEvent;
 import be.rubikub.expenseline.intake.IntakeProcessorPublic;
-
-import dev.langchain4j.data.document.Document;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
-import org.apache.tika.Tika;
-import org.apache.tika.exception.TikaException;
-import org.apache.tika.metadata.HttpHeaders;
-import org.apache.tika.metadata.Metadata;
-import org.apache.tika.parser.AutoDetectParser;
-import org.apache.tika.parser.ParseContext;
-import org.apache.tika.parser.Parser;
-import org.apache.tika.sax.BodyContentHandler;
-import org.xml.sax.SAXException;
-import ai.docling.serve.api.convert.request.options.ConvertDocumentOptions;
-import ai.docling.serve.api.DoclingServeApi;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
 
-
-
-
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.util.Base64;
 
+/**
+ * Handles document intake (OCR / text extraction).
+ *
+ * The implementation is selected via the {@code app.provider} property:
+ * <ul>
+ *   <li>{@code local}   -> local Docling serve instance</li>
+ *   <li>{@code mistral} -> Mistral OCR API</li>
+ * </ul>
+ *
+ * Both paths produce a {@link TextIntakeEvent} with the extracted text,
+ * which is then picked up by the extraction graph.
+ */
 @ApplicationScoped
 class IntakeProcessor implements IntakeProcessorPublic {
 
-    private final Tika tika = new Tika();
+    private static final Logger log = Logger.getLogger(IntakeProcessor.class);
+
     private final Event<TextIntakeEvent> events;
+    private final MistralOcrClient mistralOcrClient;
+
+    @ConfigProperty(name = "app.provider")
+    String provider;
+
+    @ConfigProperty(name = "app.docling.base-url")
+    String doclingBaseUrl;
 
     @Inject
-    IntakeProcessor(Event<TextIntakeEvent> events) {
+    IntakeProcessor(Event<TextIntakeEvent> events, MistralOcrClient mistralOcrClient) {
         this.events = events;
+        this.mistralOcrClient = mistralOcrClient;
     }
 
-    DoclingServeApi doclingServeApi = DoclingServeClientBuilderFactory.newBuilder()
-            .baseUrl("http://127.0.0.1:5001/")
-            .build();
-
-
-
-
-//    @Override
-//    public void processFile(byte[] bytes, String fileType,String fileName) {
-//        IO.println("test %s".formatted(fileType));
-//        IO.println(bytes.length);
-//        String text = "";
-//        try {
-//            text = extractText(bytes, fileType);
-//        } catch (TikaException | IOException | SAXException e) {
-//            IO.println("Error processing PDF: " + e.getMessage());
-//            text = "";
-//        }
-//        if (!text.isBlank()) {
-//            publicExtractedTest(text,fileType);
-//        }
-//    }
-
     @Override
-    public void processFile(byte[] bytes, String fileType,String fileName){
+    public void processFile(byte[] bytes, String fileType, String fileName) {
+        String text;
+        if ("mistral".equalsIgnoreCase(provider)) {
+            log.infof("Using Mistral OCR API for file [%s]", fileName);
+            text = mistralOcrClient.extractText(bytes, fileType, fileName);
+        } else {
+            log.infof("Using local Docling serve at [%s] for file [%s]", doclingBaseUrl, fileName);
+            text = extractWithDocling(bytes, fileName);
+        }
+
+        log.infof("Extracted %d characters from [%s]", text.length(), fileName);
+        events.fire(new TextIntakeEvent(text, fileType, null));
+    }
+
+    // ------------------------------------------------------------------------------------------
+    // Local: Docling serve
+    // ------------------------------------------------------------------------------------------
+    private String extractWithDocling(byte[] bytes, String fileName) {
         DoclingServeApi doclingServeApi = DoclingServeClientBuilderFactory.newBuilder()
-                .baseUrl("http://127.0.0.1:5001/")
+                .baseUrl(doclingBaseUrl)
                 .build();
 
         ConvertDocumentRequest request = ConvertDocumentRequest.builder()
@@ -82,24 +85,9 @@ class IntakeProcessor implements IntakeProcessorPublic {
                         .vlmPipelineModel(VlmModelType.GRANITE_VISION)
                         .build())
                 .build();
-        InBodyConvertDocumentResponse response = (InBodyConvertDocumentResponse) doclingServeApi.convertSource(request);
-        System.out.println(response.getDocument().getDoctagsContent());
-        publicExtractedTest(response.getDocument().getDoctagsContent(), fileType,null);
-    }
-    private void publicExtractedTest(String text, String fileType, Document document){
-        events.fire(new TextIntakeEvent(text,fileType,document));
-    }
 
-     private String extractText (byte[] bytes, String contentType) throws TikaException, IOException, SAXException  {
-        AutoDetectParser parser = new AutoDetectParser();
-        BodyContentHandler handler = new BodyContentHandler(-1);
-        Metadata metadata = new Metadata();
-        metadata.set(HttpHeaders.CONTENT_TYPE, contentType);
-        ParseContext context = new ParseContext();
-        context.set(Parser.class, parser);
-        parser.parse(new ByteArrayInputStream(bytes), handler, metadata, context);
-        return handler.toString();
+        InBodyConvertDocumentResponse response =
+                (InBodyConvertDocumentResponse) doclingServeApi.convertSource(request);
+        return response.getDocument().getDoctagsContent();
     }
-
-
 }

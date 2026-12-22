@@ -5,8 +5,8 @@
 For further reference, please consider the following sections:
 
 * [Official Gradle documentation](https://docs.gradle.org)
-* [Spring Boot Gradle Plugin Reference Guide](https://docs.spring.io/spring-boot/4.0.6/gradle-plugin)
-* [Create an OCI image](https://docs.spring.io/spring-boot/4.0.6/gradle-plugin/packaging-oci-image.html)
+* [Quarkus Documentation](https://quarkus.io/guides/)
+* [Building Quarkus Apps with Gradle](https://quarkus.io/guides/gradle-tooling)
 
 ### Additional Links
 

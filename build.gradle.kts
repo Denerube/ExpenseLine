@@ -49,6 +49,9 @@ dependencies {
     // Source: https://mvnrepository.com/artifact/dev.langchain4j/langchain4j-open-ai
     implementation("dev.langchain4j:langchain4j-open-ai:$langChain4JVersion")
 
+    // Source: https://mvnrepository.com/artifact/dev.langchain4j/langchain4j-mistral-ai
+    implementation("dev.langchain4j:langchain4j-mistral-ai:$langChain4JVersion")
+
     // Source: https://mvnrepository.com/artifact/org.apache.tika/tika-core
     implementation("org.apache.tika:tika-core:$tikaVersion")
     // Source: https://mvnrepository.com/artifact/org.apache.tika/tika-parsers-standard-package

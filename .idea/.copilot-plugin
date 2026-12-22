@@ -1,6 +1,6 @@
 #Vaadin Copilot Integration Runtime Properties
-#Fri Oct 16 21:19:41 CEST 2026
-endpoint=http\://127.0.0.1\:63342/api/copilot-7806b297-8f7e-4d43-b3ad-688c9c099118
+#Tue Dec 22 21:22:14 CET 2026
+endpoint=http\://127.0.0.1\:63342/api/copilot-2b5b60a5-233d-4cc1-853b-9be8389bba5e
 ide=intellij
 supportedActions=write,writeBase64,delete,undo,redo,refresh,showInIde,getModulePaths,compileFiles,restartApplication,getVaadinRoutes,getVaadinVersion,getVaadinComponents,getVaadinEntities,getVaadinSecurity,reloadMavenModule,heartbeat
-version=1.6.5
+version=1.6.6
