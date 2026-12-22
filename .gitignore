@@ -53,5 +53,8 @@ Thumbs.db
 .env.*
 !.env.example
 
+# Local overrides (real API keys, local URLs) — never commit this
+local.application.properties
+
 # ---------------------------- AI assistants ----------------------------------------------------
 .claude/
