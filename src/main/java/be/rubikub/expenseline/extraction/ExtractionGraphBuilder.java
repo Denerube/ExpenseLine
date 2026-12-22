@@ -128,7 +128,7 @@ public class ExtractionGraphBuilder {
         }
 
         /** The initial model strategy chosen (SMALL vs BIG based on text length). */
-        public Optional<ModelStrategy.ModelPicker> strategy() {
+        public Optional<ModelPicker> strategy() {
             return value("strategy");
         }
 
@@ -185,9 +185,9 @@ public class ExtractionGraphBuilder {
         // Node 1: Determine initial model strategy based on character count heuristics
         workflow.addNode(NODE_DETERMINE_STRATEGY, node_async(state -> {
             String text = state.text().orElse("");
-            ModelStrategy.ModelPicker strategy = text.length() > 2500
-                    ? ModelStrategy.ModelPicker.BIG
-                    : ModelStrategy.ModelPicker.SMALL;
+            ModelPicker strategy = text.length() > 2500
+                    ? ModelPicker.BIG
+                    : ModelPicker.SMALL;
 
             log.infof("Node [%s]: Strategy determined as [%s] (text length: %d)",
                     NODE_DETERMINE_STRATEGY, strategy, text.length());
@@ -296,9 +296,9 @@ public class ExtractionGraphBuilder {
         workflow.addConditionalEdges(
                 NODE_DETERMINE_STRATEGY,
                 edge_async(state -> {
-                    ModelStrategy.ModelPicker strategy = state.strategy()
-                            .orElse(ModelStrategy.ModelPicker.SMALL);
-                    return strategy == ModelStrategy.ModelPicker.BIG ? "BIG" : "SMALL";
+                    ModelPicker strategy = state.strategy()
+                            .orElse(ModelPicker.SMALL);
+                    return strategy == ModelPicker.BIG ? "BIG" : "SMALL";
                 }),
                 Map.of(
                         "SMALL", NODE_CLASSIFY_SMALL,

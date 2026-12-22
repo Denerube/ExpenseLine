@@ -16,18 +16,10 @@ public class ModelStrategy {
         this.determineStrategy();
     }
     private void determineStrategy() {
-        strategy = ModelPicker.SMALL;
-        if (textIntakeEvent.getCharCount() > 5000) {
-            strategy = ModelPicker.BIG;
-        }
-        if (textIntakeEvent.getCharCount() > 2500) {
-            strategy = ModelPicker.BIG;
+        if (textIntakeEvent != null && textIntakeEvent.getCharCount() > 2500) {
+            this.strategy = ModelPicker.BIG;
+        } else {
+            this.strategy = ModelPicker.SMALL;
         }
     }
-
-    public enum ModelPicker {
-        SMALL,
-        BIG,
-    }
-
 }

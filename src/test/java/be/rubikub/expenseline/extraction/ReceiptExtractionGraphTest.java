@@ -156,7 +156,7 @@ class ReceiptExtractionGraphTest {
 
         assertTrue(result.isPresent());
         ExtractionGraphBuilder.State state = result.get();
-        assertEquals(ModelStrategy.ModelPicker.BIG, state.strategy().orElse(null));
+        assertEquals(ModelPicker.BIG, state.strategy().orElse(null));
         assertEquals("SUCCESS", state.status().orElse(null));
         assertEquals("large", state.activeModel().orElse(null));
         assertEquals(SUPERSTORE, state.extractedData().orElse(null));
