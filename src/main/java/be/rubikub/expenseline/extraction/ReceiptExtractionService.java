@@ -149,10 +149,13 @@ public class ReceiptExtractionService {
                 "text", text
         );
 
-        // Run the graph to completion (from START to END)
+        // Run the graph to completion (from START to END).
+        // disableCloneState() skips langgraph4j's Java-serialization state clone, which fails in
+        // Quarkus dev mode: the library classloader cannot resolve app classes when deserializing.
+        // Safe here because nodes only read state and return delta maps (no in-place mutation).
         return extractionGraph.invoke(
                 GraphInput.args(initialInputs),
-                RunnableConfig.builder().build()
+                RunnableConfig.builder().disableCloneState().build()
         );
     }
 
